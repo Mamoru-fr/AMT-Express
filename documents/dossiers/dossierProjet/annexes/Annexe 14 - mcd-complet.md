@@ -1,11 +1,11 @@
-# Annexe 15 — Modèle Conceptuel de Données complet (format A4)
+# Annexe 14 — Modèle Conceptuel de Données complet (format A4)
 
 > MCD complet cité en §5.2 du dossier, en notation Merise (cardinalités portées par les liens). À imprimer en A4 pour le jury. La version miniaturisée du dossier ne montre que le cœur métier.
 
 ```mermaid
 flowchart LR
-    PROD[PRODUCTION] -- "(0,n) contient (1,1)" --> PROJ[PROJECT]
-    PROJ -- "(0,n) concerne (1,1)" --> RIDE
+    PROD[PRODUCTION] -- "(0,n) contient (0,1)" --> PROJ[PROJECT]
+    PROJ -- "(0,n) concerne (0,1)" --> RIDE
     USER -- "(0,1) est-aussi (1,1)" --> DRV[DRIVER]
     DRV -- "(0,n) est-assignée-à (0,1)" --> RIDE
     DRV -- "(0,n) émet (1,1)" --> AR[ASSIGNMENT_REQUEST]
@@ -15,7 +15,6 @@ flowchart LR
     RIDE -- "(0,n) embarque (0,n)<br/>porteuse : ride_selected_options" --> ROPT[RIDE_OPTION]
     DRV -- "(0,n) planifie (1,1)" --> SHP[SHIFT_PLANNING]
     USER -- "(0,n) reçoit (1,1)" --> NT[NOTIFICATION]
-    RIDE -- "(0,n) concerne (1,1)" --> NT
     style PROD fill:#F4A259,color:#000
     style RIDE fill:#F4A259,color:#000
     style USER fill:#176B87,color:#fff

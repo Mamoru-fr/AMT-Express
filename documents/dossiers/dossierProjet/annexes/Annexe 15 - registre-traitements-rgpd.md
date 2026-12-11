@@ -1,4 +1,4 @@
-# Annexe #16 — Registre des traitements RGPD (version A4, 1 page)
+# Annexe #15 — Registre des traitements RGPD (version A4, 1 page)
 
 > Registre de l'article 30 RGPD. Version complète (droits des personnes, points de droit, transferts) dans le dépôt.
 

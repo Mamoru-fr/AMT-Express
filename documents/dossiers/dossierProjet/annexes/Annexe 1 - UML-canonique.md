@@ -1,93 +1,42 @@
-# Annexe #1 — UML : cas d'utilisation, activité, classes (version A4, 2 pages)
+<style>
+.page { break-before: page !important; page-break-before: always !important; break-after: avoid !important; page-break-after: auto !important; height: 0 !important; margin: 0 !important; padding: 0 !important; }
+</style>
 
-> Rendu de référence pour le § 5.1 du dossier. Diagrammes Mermaid, exportables en PNG 300 dpi via [Mermaid Live Editor](https://mermaid.live). Les sources PlantUML (pour un rendu canonique : acteurs en bonhommes, cas d'utilisation en ellipses, classes en rectangles compartimentés) restent dans l'historique du dépôt — à rendre en image avant l'impression finale.
+# Annexe #1 — UML : cas d'utilisation, activité et classes (version A4, 3 pages)
 
-## Page 1 — Cas d'utilisation et parcours d'activité
+> Les trois diagrammes correspondent au § 5.1 du dossier. Les cas d'utilisation sont dessinés avec des acteurs, une frontière système et des ovales UML.
 
-**Cas d'utilisation** — acteurs Admin / Chauffeur / Client :
+## Page 1 — Cas d'utilisation
 
-```mermaid
-flowchart LR
-    subgraph Actors
-        Admin([Administrateur])
-        Driver([Chauffeur])
-        Customer([Client])
-    end
+<img src="./Annexe%201%20-%20cas-utilisation.svg" alt="Cas d'utilisation AMT Express : administrateur, chauffeur et client" style="width:100%;height:auto;">
 
-    subgraph AMT["AMT Express (MVP)"]
-        UC1[Créer / éditer une course]
-        UC2[Affecter une course ou valider une demande]
-        UC3[Consulter les KPI]
-        UC4[Importer des données CSV]
-        UC5[Exporter en CSV]
-        UC6[Bannir / activer un chauffeur]
-        UC7[Voir les courses disponibles]
-        UC8[Demander une assignation]
-        UC9[Gérer ses shifts]
-        UC10[Réserver une course]
-        UC11[Consulter son historique]
-        UC12[Noter une course]
-    end
+<div class="page"></div>
 
-    Admin --> UC1
-    Admin --> UC2
-    Admin --> UC3
-    Admin --> UC4
-    Admin --> UC5
-    Admin --> UC6
-    Driver --> UC7
-    Driver --> UC8
-    Driver --> UC9
-    Customer --> UC10
-    Customer --> UC11
-    Customer --> UC12
+## Page 2 — Activité : demande d'assignation
 
-    %% Relations entre cas d'utilisation
-    UC2 -.->|include| UC8
-    UC8 -.->|extend| UC1
+Le parcours métier reprend le dossier : la recevabilité vérifie le rôle chauffeur, une course `pending` et libre, l'absence de doublon et le plafond de cinq demandes en attente.
 
-    %% Style
-    style AMT fill:#FFFDF8,stroke:#F4A259
-```
+<img src="./Annexe%201%20-%20activite.svg" alt="Diagramme d'activité du parcours d'assignation d'une course" style="width:100%;height:auto;">
 
-**Diagramme d'activité** — parcours « demande d'assignation d'une course » :
+*La validation est décrite en § 5.1 et le chemin technique en § 7.3. Les écritures d'approbation sont séquentielles dans le code actuel ; elles ne sont pas exécutées dans une transaction atomique.*
+
+<div class="page"></div>
+
+## Page 3 — Diagramme de classes UML (vue métier)
 
 ```mermaid
-flowchart TD
-    S([Chauffeur : course en attente repérée]) --> C[Clic « demander »]
-    C --> P{Demande autorisée ?<br/>plafond de 5 demandes simultanées,<br/>course non assignée,<br/>pas de demande déjà en cours}
-    P -- non --> E[Message d'erreur explicite — fin]
-    P -- oui --> I[Demande enregistrée,<br/>administrateur notifié]
-    I --> D{Administrateur décide}
-    D -- refus --> R[Demande rejetée — fin]
-    D -- validation --> A[Course assignée au chauffeur<br/>demandes concurrentes rejetées]
-    A --> F([Fin : course visible dans l'espace chauffeur])
-```
-
-*Version volontairement resserrée pour tenir sur une page A4 ; le déroulé technique complet (contrôle du rôle, transaction d'assignation, rejet des demandes concurrentes) est décrit en § 7.3 du dossier.*
-
-
-## Page 2 — Diagramme de classes (modèle conceptuel des données)
-
-```mermaid
+%%{init: {"themeVariables": {"fontSize": "11px"}, "classDiagram": {"nodeSpacing": 14, "rankSpacing": 16, "diagramPadding": 4, "classPadding": 4}}}%%
 classDiagram
-    class User {
-        +id uuid, +role user_role, +email, +banned
-        +getRole() user_role
-        +isBanned() bool
-    }
-    class Driver {
-        +id uuid, +user_id FK, +available bool, +vehicle_plate
-        +isAvailable() bool
-    }
+    class User { +id uuid, +role user_role, +email, +banned }
+    class Driver { +id uuid, +user_id FK, +available bool, +vehicle_plate }
     class Production { +id uuid, +name }
-    class Project { +id uuid, +production_id FK }
+    class Project { +id uuid, +production_id FK, +name }
     class Ride {
         +id uuid, +project_id FK, +driver_id FK?, +status ride_status, +price
         +isAssignable() bool
         +assignTo(driverId) void
     }
-    class RideCustomer { +ride_id FK, +customer_id FK, +rating 1..5, +comment }
+    class RideCustomer { +ride_id FK, +customer_id FK, +rating 1..5 }
     class RideManager { +ride_id FK, +manager_id FK, +created_at }
     class RideOption { +id uuid, +additional_price }
     class RideSelectedOption { +ride_id FK, +option_id FK, +price }
@@ -97,26 +46,21 @@ classDiagram
         +reject() void
     }
     class ShiftPlanning { +driver_id FK, +status shift_status }
-    
+
     User "1" --> "0..1" Driver
-    Production "1" *-- "0..n" Project
-    Project "1" --> "0..n" Ride
-    Driver "0..1" --> "0..n" Ride
-    Ride "1" --> "1..n" RideCustomer
-    Ride "1" --> "0..n" RideManager : est créée par
-    User "1" --> "0..n" RideManager : est responsable de
-    Ride "1" --> "0..n" RideSelectedOption
-    RideSelectedOption "0..n" --> "1" RideOption
-    Ride "1" --> "0..n" AssignmentRequest
-    AssignmentRequest "0..n" --> "1" Driver
-    ShiftPlanning "1" --> "0..n" AssignmentRequest
-    Driver "1" --> "0..n" ShiftPlanning
+    Production "0..1" --> "0..n" Project
+    Project "0..1" --> "0..n" Ride
+    Driver "0..1" --> "0..n" Ride : assignée à
+    Ride "1" --> "1..n" RideCustomer : transporte
     User "1" --> "0..n" RideCustomer : est client
-    
-    %% Style
-    style User fill:#FFFDF8,stroke:#F4A259
-    style Driver fill:#FFFDF8,stroke:#F4A259
-    style Production fill:#FFFDF8,stroke:#F4A259
-    style Project fill:#FFFDF8,stroke:#F4A259
-    style Ride fill:#FFFDF8,stroke:#F4A259
+    Ride "1" --> "0..n" RideManager : est créée par
+    User "1" --> "0..n" RideManager : crée · est responsable
+    Ride "1" --> "0..n" RideSelectedOption : embarque
+    RideSelectedOption "0..n" --> "1" RideOption
+    Ride "1" --> "0..n" AssignmentRequest : suscite
+    AssignmentRequest "0..n" --> "1" Driver : émise par
+    ShiftPlanning "0..1" --> "0..n" AssignmentRequest
+    Driver "1" --> "0..n" ShiftPlanning : planifie
 ```
+
+Notation UML : classes, attributs, opérations et multiplicités. Les opérations illustrent les règles implémentées dans les services, pas des méthodes d'entités ORM. Les liens facultatifs vers une production, un projet ou un shift correspondent au schéma ; le minimum d'un client par course exprime la règle métier, non une contrainte SQL. Le MCD Merise est présenté en annexe 14.

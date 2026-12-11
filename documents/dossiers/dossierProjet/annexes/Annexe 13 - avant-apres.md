@@ -1,4 +1,4 @@
-# Annexe 14 — Processus manuel vs avec AMT Express (format A4)
+# Annexe 13 — Processus manuel vs avec AMT Express (format A4)
 
 > Schéma comparatif cité en §3.1 du dossier. À imprimer en A4 pour le jury.
 

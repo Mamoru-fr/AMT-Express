@@ -1,4 +1,4 @@
-# Annexe #13 — Veille sur les vulnérabilités : trois alertes réelles (version A4, 1 page)
+# Annexe #12 — Veille sur les vulnérabilités : trois alertes réelles (version A4, 1 page)
 
 > Matière première factuelle du § 10 du dossier. Veille menée le **30/10/2026** sur les versions déclarées du `package.json` (`bce57b7`) ; le trio de versions réellement installées se vérifie par `pnpm ls zod better-auth next`. Le récit de la décision (quand, quoi, pourquoi) appartient au maître ; le jury attend alerte, lecture, décision, vérification, leçon.
 

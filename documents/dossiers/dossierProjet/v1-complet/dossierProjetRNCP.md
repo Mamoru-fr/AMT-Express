@@ -79,7 +79,7 @@ Le projet AMT Express illustre les compétences du titre professionnel **Concept
 | **AT2 — Concevoir et développer une application sécurisée organisée en couches** | Analyser les besoins et maquetter une application                | §3 (cahier des charges) · §5.3 (maquettes, espaces par rôle)    |
 |                                                                                  | Définir l'architecture logicielle d'une application              | §6.1 (architecture en couches) · §7.1                           |
 |                                                                                  | Concevoir et mettre en place une base de données relationnelle   | §5.2 (MCD / MLD / MPD)                                          |
-|                                                                                  | Développer des composants d'accès aux données SQL et NoSQL       | §7.3 (chaîne complète, transactions) · §11.1 (optimisation N+1) |
+|                                                                                  | Développer des composants d'accès aux données SQL et NoSQL       | §7.3 (chaîne complète et assignation) · §11.1 (optimisation N+1) |
 | **AT3 — Préparer le déploiement d'une application sécurisée**                    | Préparer et exécuter les plans de tests d'une application        | §8 (jeu d'essai, 244 tests automatisés, CI)                     |
 |                                                                                  | Préparer et documenter le déploiement d'une application          | §9 (environnements, CI/CD, backup, documentation)               |
 |                                                                                  | Contribuer à la mise en production dans une démarche DevOps      | §9.2-9.4 (pipeline, déploiement, rollback)                      |
@@ -105,11 +105,13 @@ Le projet AMT Express illustre les compétences du titre professionnel **Concept
 | Manque de visibilité        | Clients appellent pour connaître l'état  | Insatisfaction client, perte de courses                              |
 | Facturation manuelle        | Factures Excel générées manuellement     | Retards de paiement, erreurs de facturation                          |
 
+Un exemple d'agenda utilisé avant la mise en place d'AMT Express est présenté en **annexe #17**.
+
 **Solution proposée** : AMT Express est une **application web full-stack responsive** (compatible desktop, mobile et PWA) qui remplace ces processus manuels par un système automatisé et centralisé. Le schéma comparatif « processus manuel / avec AMT Express » est reproduit en format A4 en <u>**annexe**</u> pour être lisible par le jury.
 
 ### 3.2. Personas et rôles utilisateurs
 
-L'analyse du besoin, menée avec le client **AMT CGS GROUPE**, a produit **cinq personas**. Ils sont rappelés ici en synthèse ; leurs portraits complets — contexte de vie, citations, usage numérique, impact produit — sont réunis dans l'**<u>annexe #17</u>**.
+L'analyse du besoin, menée avec le client **AMT CGS GROUPE**, a produit **cinq personas**. Ils sont rappelés ici en synthèse ; leurs portraits complets — contexte de vie, citations, usage numérique, impact produit — sont réunis dans l'**<u>annexe #16</u>**.
 
 | Persona                                           | Ce qu'il vit aujourd'hui                                                                                              | Ce qui lui manque                                                                             | Rôle applicatif    |
 | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------ |
@@ -308,22 +310,25 @@ flowchart LR
 
 **Diagramme d'activité** — Parcours « demande d'assignation d'une course » (vue métier)
 
-> *Ce diagramme décrit le parcours métier validé avec le client. Les contrôles techniques correspondants (vérification du rôle, validation des données, transaction d'assignation avec rejet des demandes concurrentes) sont détaillés en section 7.*
+> *Ce diagramme décrit le parcours métier validé avec le client. Les contrôles techniques correspondants (vérification du rôle, validation des données et mise à jour des demandes concurrentes) sont détaillés en section 7.*
 
 ```mermaid
 flowchart LR
-    S([Clic « demander »]) --> P{Autorisée ? plafond 5, course libre}
+    S([Clic « demander »]) --> P{Demande recevable ?<br/>moins de 5 en attente · course pending et libre · sans doublon}
     P -- non --> E([Erreur explicite])
-    P -- oui --> D{Décision admin}
-    D -- refus --> R([Rejetée])
-    D -- validation --> A([Assignée, concurrentes rejetées])
+    P -- oui --> I[Demande enregistrée pending]
+    I --> D{Décision admin}
+    D -- refus --> R[Demande rejected]
+    D -- validation --> V{Demande et course toujours pending ?}
+    V -- non --> E
+    V -- oui --> A[Course assignée · demande approuvée · concurrentes rejected]
 ```
 
 
 
-> *Vous retrouvez la version A4 de ce parcours (diagramme d'activité) dans l'<u>**annexe #1**</u>.*
+> *Vous retrouvez la version A4 agrandie de ce parcours (diagramme d'activité) dans l'<u>**annexe #1**</u>.*
 
-**Diagramme de classes** — Modèle conceptuel des données
+**Diagramme de classes UML** — Vue métier
 
 > *Ce diagramme présente les entités métier principales et leurs relations. Il a servi de base à la conception du schéma de base de données (voir §5.2).*
 
@@ -340,8 +345,8 @@ classDiagram
     class AssignmentRequest { FK ride_id · FK driver_id · +request_status status }
     class ShiftPlanning { FK driver_id · +shift_status status }
     User "1" --> "0..1" Driver
-    Production "1" *-- "0..n" Project
-    Project "1" --> "0..n" Ride
+    Production "0..1" --> "0..n" Project
+    Project "0..1" --> "0..n" Ride
     Driver "0..1" --> "0..n" Ride : assignée à
     Ride "1" --> "1..n" RideCustomer : transporte
     User "1" --> "0..n" RideCustomer : est client
@@ -374,8 +379,8 @@ Le MCD complet (toutes les entités et associations, cardinalités portées par 
 
 ```mermaid
 flowchart LR
-    PROD[PRODUCTION] -- "(0,n) contient (1,1)" --> PROJ[PROJECT]
-    PROJ -- "(0,n) concerne (1,1)" --> RIDE
+    PROD[PRODUCTION] -- "(0,n) contient (0,1)" --> PROJ[PROJECT]
+    PROJ -- "(0,n) concerne (0,1)" --> RIDE
     USER -- "(0,1) est-aussi (1,1)" --> DRV[DRIVER]
     DRV -- "(0,n) est-assignée-à (0,1)" --> RIDE
     RIDE -- "(1,n) transporte (0,n)" --> USER
@@ -383,11 +388,11 @@ flowchart LR
     RIDE -- "(0,n) embarque (0,n)" --> ROPT[RIDE_OPTION]
 ```
 
-> *Vous retrouvez la version A4 du MCD complet (toutes les entités et associations, notation Merise) dans l'<u>**annexe #15**</u>.*
+> *Vous retrouvez la version A4 du MCD complet (toutes les entités et associations, notation Merise) dans l'<u>**annexe #14**</u>.*
 
 **Modèle Logique de Données (MLD)** — Règles de passage
 
-- `rides (id, project_id*, driver_id*, status, price, …)` — Clé étrangère vers `projects` (NOT NULL), clé étrangère vers `drivers` (NULLABLE pour les courses non encore assignées)
+- `rides (id, project_id*, driver_id*, status, price, …)` — Clés étrangères facultatives vers `projects` et `drivers` (course sans projet ou non encore assignée)
 - `ride_customers (ride_id*, customer_id*)` — Table associative : cardinalité (1,n) côté course, (0,n) côté client
 - `ride_managers (ride_id*, manager_id*)` — Table associative : l'utilisateur qui crée/est responsable de la course (relation plusieurs-à-plusieurs User ↔ Ride)
 - `assignment_requests (ride_id*, driver_id*, shift_id, status)` — Clés étrangères vers rides, drivers et shift_planning (nullable), statut contraint par l'enum `request_status`
@@ -397,8 +402,8 @@ flowchart LR
 
 ```mermaid
 erDiagram
-    PRODUCTIONS ||--o{ PROJECTS : "contient"
-    PROJECTS ||--o{ RIDES : "concerne"
+    PRODUCTIONS |o--o{ PROJECTS : "contient"
+    PROJECTS |o--o{ RIDES : "concerne"
     USERS |o--o| DRIVERS : "est aussi"
     DRIVERS |o--o{ RIDES : "est assignée à"
     RIDES ||--o{ RIDE_CUSTOMERS : "transporte"
@@ -506,7 +511,7 @@ flowchart LR
 
 <div align="center" style="border: 1px solid #ddd; border-radius: 6px; padding: 10px; margin: 14px 0; background: #fafafa; page-break-inside: avoid;">
 <img src="../captures/InterfaceDriver.png" alt="Espace chauffeur — courses disponibles et demandes d'assignation" style="max-width: 36%; height: auto; border: 1px solid #ccc; border-radius: 4px;" onerror="this.style.display='none'" />
-<p style="font-size: 9pt; color: #555; margin: 6px 0 0;">Fig. — L'espace chauffeur : courses disponibles et demandes d'assignation, au rôle vérifié près (version large en <u><strong>annexe #10</strong></u>).</p>
+<p style="font-size: 9pt; color: #555; margin: 6px 0 0;">Fig. — L'espace chauffeur : courses disponibles et demandes d'assignation, au rôle vérifié près.</p>
 </div>
 
 
@@ -614,9 +619,9 @@ flowchart LR
 
 - Aucune donnée sensible n'est collectée : les champs du schéma (`lib/db/schema.ts`), source de vérité, en font foi
 - Comptes désactivés : archivage 6 mois ; **suppression à la demande** : PII effacée, courses conservées anonymisées (« utilisateur supprimé ») pour préserver l'intégrité référentielle, factures maintenues avec les noms (obligation comptable, 10 ans — art. L123-22)
-- Durées de conservation détaillées par traitement : registre en <u>**annexe #16**</u>
+- Durées de conservation détaillées par traitement : registre en <u>**annexe #15**</u>
 
-> *Voir le registre des traitements complet en <u>**annexe #16**</u>.*
+> *Voir le registre des traitements complet en <u>**annexe #15**</u>.*
 
 ### 6.3. Justification des choix technologiques
 
@@ -733,7 +738,7 @@ useEffect(() => {
 
 ### 7.3. Réalisation personnelle back-end : la demande d'assignation, de bout en bout
 
-Cette réalisation suit un **parcours métier complet** : un chauffeur demande l'assignation d'une course, un administrateur l'approuve ou la rejette. Chaque extrait montre un maillon de la chaîne **Action → Controller → Service → base de données**, jusqu'à la transaction atomique d'approbation.
+Cette réalisation suit un **parcours métier complet** : un chauffeur demande l'assignation d'une course, un administrateur l'approuve ou la rejette. Chaque extrait montre un maillon de la chaîne **Action → Controller → Service → base de données**. Dans le code actuel, l'approbation effectue des écritures successives sans transaction atomique.
 
 **Étape 1 — Validation des données (Zod, source unique de vérité)**
 
@@ -812,21 +817,27 @@ export async function requestRideAssignment(rideId: string, message?: string): P
 > *Fichier source : lib/controllers/DriverDashboardController.ts*
 
 ```ts
-static async requestRideAssignment(driverId: string, rideId: string, message?: string): Promise<ActionResponse<void>> {
-    try {
-        await DriverDashboardService.requestRideAssignment(driverId, rideId);
-        return { success: true, data: undefined };
-    } catch (error) {
-        return {
-            success: false,
-            error: error instanceof Error ? error.message : 'Erreur inconnue',
-            code: ErrorCodes.INTERNAL_ERROR
-        };
+static async requestRideAssignment(rideId: string, message?: string): Promise<ActionResponse<void>> {
+    const roleCheck = await verifyRole('driver');
+    if (!roleCheck.success) return roleCheck;
+
+    const validation = RequestRideAssignmentSchema.safeParse({rideId, message});
+    if (!validation.success) {
+        return { success: false, error: 'Validation failed', code: ErrorCodes.VALIDATION_ERROR };
     }
+
+    const { user } = roleCheck.data!;
+    const driver = await DriverDashboardService.getDriverForUser(user.id);
+    if (!driver) {
+        return { success: false, error: 'Driver profile not found', code: ErrorCodes.UNAUTHORIZED };
+    }
+
+    await DriverDashboardService.requestRideAssignment(driver.id, rideId);
+    return { success: true, data: undefined };
 }
 ```
 
-**Explication** : le contrôleur ne porte aucune règle métier : il appelle le service et traduit ses exceptions en réponses typées. C'est cette minceur qui le rend trivial à tester.
+**Explication** : le contrôleur revérifie le rôle, valide la requête, résout le profil chauffeur à partir de l'utilisateur authentifié et délègue au service. Il convertit les erreurs du service en réponses `ActionResponse`.
 
 **Étape 5 — Service : la logique métier pure**
 
@@ -859,40 +870,37 @@ static async requestRideAssignment(driverId: string, rideId: string): Promise<vo
 
 **Explication** : toutes les **règles métier** vivent ici — plafond de 5 demandes, disponibilité de la course, unicité de la demande — et chacune lève une erreur explicite. Le service ne connaît ni HTTP ni React : il est testable unitairement.
 
-**Étape 6 — Approbation par l'administrateur : transaction atomique**
+**Étape 6 — Approbation par l'administrateur : mises à jour successives**
 
 > *Fichier source : lib/services/RidesManagementService.ts (lignes 537-580)*
 
 ```ts
 static async approveAssignmentRequest(requestId: string): Promise<void> {
     const request = await db.query.assignmentRequests.findFirst({ where: eq(assignmentRequests.id, requestId) });
-    if (!request || request.status !== 'pending') throw new Error('Demande non trouvée ou déjà traitée');
+    if (!request) throw new Error('Assignment request not found');
+    if (request.status !== 'pending') throw new Error('Request is no longer pending');
 
-    await db.transaction(async (tx) => {
-        // Assignation de la course au chauffeur
-        await tx.update(rides)
-            .set({ driverId: request.driverId, status: 'assigned' })
-            .where(eq(rides.id, request.rideId));
-        // Validation de la demande
-        await tx.update(assignmentRequests)
-            .set({ status: 'approved' })
-            .where(eq(assignmentRequests.id, requestId));
-        // Rejet automatique des autres demandes concurrentes
-        await tx.update(assignmentRequests)
-            .set({ status: 'rejected' })
-            .where(and(eq(assignmentRequests.rideId, request.rideId),
-                       ne(assignmentRequests.id, requestId)));
-        // Journal d'audit
-        await tx.insert(activityLogs).values({
-            userId: request.driverId, action: 'ASSIGN_RIDE',
-            entityType: 'ride', entityId: request.rideId,
-            details: JSON.stringify({ newStatus: 'assigned' }), createdAt: new Date()
-        });
-    });
+    const ride = await db.query.rides.findFirst({ where: eq(rides.id, request.rideId) });
+    if (!ride) throw new Error('Ride not found');
+    if (ride.status !== 'pending') throw new Error('Ride is no longer available for assignment');
+
+    await db.update(rides)
+        .set({ driverId: request.driverId, status: 'assigned' })
+        .where(eq(rides.id, request.rideId));
+    await db.update(assignmentRequests)
+        .set({ status: 'approved' })
+        .where(eq(assignmentRequests.id, requestId));
+    await db.update(assignmentRequests)
+        .set({ status: 'rejected' })
+        .where(and(
+            eq(assignmentRequests.rideId, request.rideId),
+            ne(assignmentRequests.id, requestId),
+            eq(assignmentRequests.status, 'pending')
+        ));
 }
 ```
 
-**Explication** : l'approbation est **atomique** — soit les quatre opérations réussissent (assignation, validation, rejet des demandes concurrentes, journal d'audit), soit tout est annulé. C'est la garantie d'intégrité vue en §11.3, appliquée à un cas métier réel. Une méthode symétrique rejectAssignmentRequest() clôt la demande avec motif.
+**Limite vérifiée dans le code** : les trois écritures sont exécutées l'une après l'autre, sans `db.transaction`. Une erreur après la première écriture peut donc laisser un état partiellement mis à jour. Cette méthode n'insère ni ligne dans `activity_logs` ni notification ; `rejectAssignmentRequest()` met séparément la demande au statut `rejected`.
 
 **Vue d'ensemble du parcours** :
 
@@ -902,7 +910,7 @@ static async approveAssignmentRequest(requestId: string): Promise<void> {
 | 3     | Action                   | Point d'entrée : sécurité → validation → délégation      |
 | 4     | Controller               | Orchestration et traduction des erreurs                  |
 | 5     | Service                  | Règles métier pures (plafond, disponibilité, unicité)    |
-| 6     | Service (transaction)    | Atomicité : assignation + rejet des concurrentes + audit |
+| 6     | Service                  | Vérification puis mises à jour successives (non atomiques) |
 
 <div align="center" style="border: 1px solid #ddd; border-radius: 6px; padding: 10px; margin: 14px 0; background: #fafafa; page-break-inside: avoid;">
 <img src="../captures/CréerUnTrajet-Erreur Date.png" alt="Ajout manuel de course (AddRideModal) — état d'erreur, date invalide" style="width: 100%; height: auto; border: 1px solid #ccc; border-radius: 4px;" onerror="this.style.display='none'" />
@@ -1152,7 +1160,7 @@ Le README détaille prérequis (Node.js 24 selon `.nvmrc`, pnpm 9, PostgreSQL 16
 
 ### 10.2. Exemple concret : Veille manuelle et correction proactive
 
-**Contexte** : Le 30/10/2026, une **veille manuelle** a identifié trois vulnérabilités affectant les dépendances du projet (voir <u>**annexe #13**</u> pour le détail complet). Parmi elles, **CVE-2023-54404** sur la bibliothèque `zod` (utilisée pour la validation des données dans toutes les Server Actions) présentait un risque élevé pour AMT Express.
+**Contexte** : Le 30/10/2026, une **veille manuelle** a identifié trois vulnérabilités affectant les dépendances du projet (voir <u>**annexe #12**</u> pour le détail complet). Parmi elles, **CVE-2023-54404** sur la bibliothèque `zod` (utilisée pour la validation des données dans toutes les Server Actions) présentait un risque élevé pour AMT Express.
 
 **Vulnérabilité identifiée** :
 - **CVE** : [CVE-2023-54404](https://nvd.nist.gov/vuln/detail/CVE-2023-54404) / [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)
@@ -1199,8 +1207,8 @@ Le README détaille prérequis (Node.js 24 selon `.nvmrc`, pnpm 9, PostgreSQL 16
    - Test de charge avec import CSV massif : **stable** (pas de DoS)
 6. **Documentation** :
    - Ajout dans le changelog : `fix: security update zod to v4.6.6 to address CVE-2023-54404 (DoS via array validation)`
-   - Mise à jour du **registre des vulnérabilités** (<u>**annexe #11**</u>)
-   - **Veille documentée** dans l'<u>**annexe #13**</u> avec sources vérifiables
+   - Mise à jour du **registre des vulnérabilités** (<u>**annexe #10**</u>)
+   - **Veille documentée** dans l'<u>**annexe #12**</u> avec sources vérifiables
 
 **Leçons apprises** :
 - **Dependabot ne détecte pas tout** : Cette CVE récente (publiée le 01/10/2026) n'était pas encore dans la base de données de Dependabot au moment de la détection
@@ -1210,12 +1218,12 @@ Le README détaille prérequis (Node.js 24 selon `.nvmrc`, pnpm 9, PostgreSQL 16
 **Vérification actuelle** (06/11/2026) :
 - `pnpm audit` : **0 vulnérabilités** (toutes dépendances à jour)
 - `pnpm ls zod better-auth next` : versions corrigées confirmées
-- Dernière veille manuelle : 30/10/2026 (<u>**annexe #13**</u>)
+- Dernière veille manuelle : 30/10/2026 (<u>**annexe #12**</u>)
 - Prochaine veille programmée : 15/11/2026
 
 ### 10.3. Vers l'intégration de la veille dans la CI (roadmap)
 
-**Ce qui existe aujourd'hui** : la veille est **manuelle et documentée** — `pnpm audit` exécuté à la main, versions épinglées, veille du 30/10/2026 dont les corrections sont tracées dans le registre (<u>**annexe #11**</u>) — mais **aucun workflow d'audit ne tourne encore dans la CI**.
+**Ce qui existe aujourd'hui** : la veille est **manuelle et documentée** — `pnpm audit` exécuté à la main, versions épinglées, veille du 30/10/2026 dont les corrections sont tracées dans le registre (<u>**annexe #10**</u>) — mais **aucun workflow d'audit ne tourne encore dans la CI**.
 
 **Ce qui est prévu** : l'audit de dépendances directement dans la CI, par un workflow `security-audit.yml` planifié chaque nuit et déclenchable manuellement :
 
@@ -1239,7 +1247,7 @@ jobs:
       - run: pnpm audit --audit-level=critical
 ```
 
-J'expérimente déjà ce mécanisme (audit planifié + Dependabot) sur d'autres projets ; son arrivée sur AMT Express est planifiée. En attendant, chaque alerte reste couverte par la veille manuelle et le registre des vulnérabilités (<u>**annexe #11**</u>).
+J'expérimente déjà ce mécanisme (audit planifié + Dependabot) sur d'autres projets ; son arrivée sur AMT Express est planifiée. En attendant, chaque alerte reste couverte par la veille manuelle et le registre des vulnérabilités (<u>**annexe #10**</u>).
 
 
 
@@ -1285,7 +1293,7 @@ static async getRidesWithDetails(limit: number = 50) {
 - **Après** : 1 requête, ~150 ms (même méthode de mesure, moyenne sur 5 exécutions, MacBook Pro M2, 16 Go RAM)
 - **Amélioration** : 99 % de réduction du temps de chargement
 
-**Démarche de recherche** (mots-clés : « Drizzle ORM N+1 », « Drizzle select with joins », « N+1 query problem ») : le problème a été identifié en observant l'onglet Network de DevTools ; la solution (jointure + regroupement par Map) a été trouvée dans la **documentation officielle de Drizzle ORM** (en anglais : https://orm.drizzle.team/docs/joins) et confirmée par des discussions sur GitHub / Stack Overflow. L'extrait complet figure en **<u>annexe #12</u>** (extraits de code commentés).
+**Démarche de recherche** (mots-clés : « Drizzle ORM N+1 », « Drizzle select with joins », « N+1 query problem ») : le problème a été identifié en observant l'onglet Network de DevTools ; la solution (jointure + regroupement par Map) a été trouvée dans la **documentation officielle de Drizzle ORM** (en anglais : https://orm.drizzle.team/docs/joins) et confirmée par des discussions sur GitHub / Stack Overflow. L'extrait complet figure en **<u>annexe #11</u>** (extraits de code commentés).
 
 ### 11.2. Verrou opérationnel : les 17 corrections de déploiement du 11/09/2026
 
@@ -1299,7 +1307,7 @@ static async getRidesWithDetails(limit: number = 50) {
 
 **Problématique** : Assurer l'intégrité des données lors de l'import CSV massif, où plusieurs entités doivent être créées de manière atomique.
 
-**Solution** : encapsuler l'ensemble des insertions dans une **transaction ACID** (db.transaction(async (tx) => {...}) avec Drizzle) : la production, son projet par défaut et toutes ses courses sont créés ensemble — si une seule insertion échoue, **tout est annulé** (rollback automatique). Un **backup automatique** précède chaque import (voir §9.3). L'extrait complet figure en **<u>annexe #12</u>**.
+**Solution** : encapsuler l'ensemble des insertions dans une **transaction ACID** (db.transaction(async (tx) => {...}) avec Drizzle) : la production, son projet par défaut et toutes ses courses sont créés ensemble — si une seule insertion échoue, **tout est annulé** (rollback automatique). Un **backup automatique** précède chaque import (voir §9.3). L'extrait complet figure en **<u>annexe #11</u>**.
 
 **Bénéfices** :
 - **Intégrité des données** : Aucune corruption possible
@@ -1381,27 +1389,28 @@ static async getRidesWithDetails(limit: number = 50) {
 
 ## Inventaire des annexes
 
+Pour l'impression, utiliser le document consolidé [Annexes-imprimables.pdf](../annexes/Annexes-imprimables.pdf), organisé en 21 pages A4 (portrait et paysage). Sa source modifiable est [Annexes-imprimables.md](../annexes/Annexes-imprimables.md) ; les fichiers ci-dessous restent les versions détaillées.
+
 | #     | Titre                                  | Fichier                                | Format   |
 | ----- | -------------------------------------- | -------------------------------------- | -------- |
-| 1     | Diagrammes UML canoniques              | `annexes/UML-canonique.md`             | Markdown |
-| 2     | ERD 19 tables                          | `annexes/ERD-19-tables.md`             | Markdown |
-| 2 bis | Dictionnaire de données                | `annexes/dictionnaire-donnees.md`      | Markdown |
-| 3     | Maquettes haute-fidélité               | `annexes/maquettes.html`               | HTML     |
-| 4     | Diagramme de Gantt                     | `annexes/gantt.md`                     | Markdown |
-| 5     | Diagramme de séquence                  | `annexes/sequence.md`                  | Markdown |
-| 6     | Schéma d'infrastructure                | `annexes/infrastructure.md`            | Markdown |
-| 7     | Capture du board GitHub Projects       | `captures/BoardGithub.png`             | PNG      |
-| 8     | Capture du pipeline CI                 | `captures/Pipeline CI Verte.png`       | PNG      |
-| 9     | Sortie des tests (pnpm test)           | `captures/PnpmTest.png`                | PNG      |
-| 10    | Captures d'écrans                      | `captures/`                            | PNG      |
-| 11    | Registre des vulnérabilités            | `annexes/registre-vulnerabilites.md`   | Markdown |
-| 12    | Extraits de code commentés             | `annexes/extraits-code-commentes.md`   | Markdown |
-| 13    | Veille sur les vulnérabilités (CVE)    | `annexes/veille-vulnerabilites.md`     | Markdown |
-| 14    | Processus manuel vs AMT Express        | `annexes/avant-apres.md`               | Markdown |
-| 15    | MCD complet (format A4)                | `annexes/mcd-complet.md`               | Markdown |
-| 16    | Registre des traitements RGPD          | `annexes/registre-traitements-rgpd.md` | Markdown |
-| 17    | Personas détaillés (cartes d'empathie) | `annexes/personas-detailles.md`        | Markdown |
-| 18    | Agenda / planning (scan)               | `annexes/Scan 1.pdf`                   | PDF      |
+| 1     | Diagrammes UML canoniques              | `../annexes/Annexe 1 - UML-canonique.md`                  | Markdown |
+| 2     | ERD 19 tables                          | `../annexes/Annexe 2 - ERD-19-tables.md`                  | Markdown |
+| 2 bis | Dictionnaire de données                | `../annexes/Annexe 2bis - dictionnaire-donnees.md`        | Markdown |
+| 3     | Maquettes haute-fidélité               | `../annexes/Annexe 3 - maquettes.html`                    | HTML     |
+| 4     | Diagramme de Gantt                     | `../annexes/Annexe 4 - gantt.md`                          | Markdown |
+| 5     | Diagramme de séquence                  | `../annexes/Annexe 5 - sequence.md`                       | Markdown |
+| 6     | Schéma d'infrastructure                | `../annexes/Annexe 6 - infrastructure.md`                 | Markdown |
+| 7     | Capture du board GitHub Projects       | `../annexes/Annexe 7 - Board GitHub.png`                  | PNG      |
+| 8     | Capture du pipeline CI                 | `../annexes/Annexe 8 - Pipeline CI Verte.png`             | PNG      |
+| 9     | Sortie des tests (pnpm test)           | `../annexes/Annexe 9 - PnpmTest.png`                      | PNG      |
+| 10    | Registre des vulnérabilités            | `../annexes/Annexe 10 - registre-vulnerabilites.md`       | Markdown |
+| 11    | Extraits de code commentés             | `../annexes/Annexe 11 - extraits-code-commentes.md`       | Markdown |
+| 12    | Veille sur les vulnérabilités (CVE)    | `../annexes/Annexe 12 - veille-vulnerabilites.md`         | Markdown |
+| 13    | Processus manuel vs AMT Express        | `../annexes/Annexe 13 - avant-apres.md`                   | Markdown |
+| 14    | MCD complet (format A4)                | `../annexes/Annexe 14 - mcd-complet.md`                   | Markdown |
+| 15    | Registre des traitements RGPD          | `../annexes/Annexe 15 - registre-traitements-rgpd.md`     | Markdown |
+| 16    | Personas détaillés (cartes d'empathie) | `../annexes/Annexe 16 - personas-detailles.md`             | Markdown |
+| 17    | Agenda / planning (scan)               | `../annexes/Annexe 17 - Scan 1.pdf`                       | PDF      |
 
 ---
 

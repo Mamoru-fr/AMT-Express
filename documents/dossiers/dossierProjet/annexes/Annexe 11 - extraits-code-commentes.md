@@ -1,4 +1,4 @@
-# Annexe #12 — Extraits de code commentés (version A4, 2 pages)
+# Annexe #11 — Extraits de code commentés (version A4, 2 pages)
 
 > Deux extraits témoins, choisis parce que le jury les interroge en premier : le contrôle des rôles (sécurité) et la transaction ACID (intégrité). Les quatre autres (schéma Zod de validation, action `createRide`, optimisation N+1, prix compteur chauffeur) restent dans le dépôt, section « extraits ».
 

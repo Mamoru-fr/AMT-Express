@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" role="img" aria-labelledby="title description">
+  <title id="title">Diagramme de cas d'utilisation d'AMT Express</title>
+  <desc id="description">Les acteurs administrateur, chauffeur et client interagissent avec les fonctions principales du système AMT Express.</desc>
+  <style>
+    text { font-family: Arial, sans-serif; fill: #17212b; }
+    .association { stroke: #536779; stroke-width: 2; }
+    .actor { stroke: #176b87; stroke-width: 4; fill: none; stroke-linecap: round; }
+    .usecase { fill: #f3f8fa; stroke: #176b87; stroke-width: 2; }
+  </style>
+  <rect x="280" y="35" width="680" height="930" rx="8" fill="#fffdf8" stroke="#f4a259" stroke-width="3"/>
+  <text x="305" y="70" font-size="21" font-weight="700">AMT Express — périmètre du MVP</text>
+
+  <g class="association">
+    <line x1="155" y1="260" x2="440" y2="120"/>
+    <line x1="155" y1="260" x2="440" y2="190"/>
+    <line x1="155" y1="260" x2="440" y2="260"/>
+    <line x1="155" y1="260" x2="440" y2="330"/>
+    <line x1="155" y1="260" x2="440" y2="400"/>
+    <line x1="155" y1="570" x2="440" y2="500"/>
+    <line x1="155" y1="570" x2="440" y2="570"/>
+    <line x1="155" y1="570" x2="440" y2="640"/>
+    <line x1="155" y1="810" x2="440" y2="740"/>
+    <line x1="155" y1="810" x2="440" y2="810"/>
+    <line x1="155" y1="810" x2="440" y2="880"/>
+  </g>
+
+  <g class="usecase">
+    <ellipse cx="680" cy="120" rx="240" ry="30"/>
+    <ellipse cx="680" cy="190" rx="240" ry="30"/>
+    <ellipse cx="680" cy="260" rx="240" ry="30"/>
+    <ellipse cx="680" cy="330" rx="240" ry="30"/>
+    <ellipse cx="680" cy="400" rx="240" ry="30"/>
+    <ellipse cx="680" cy="500" rx="240" ry="30"/>
+    <ellipse cx="680" cy="570" rx="240" ry="30"/>
+    <ellipse cx="680" cy="640" rx="240" ry="30"/>
+    <ellipse cx="680" cy="740" rx="240" ry="30"/>
+    <ellipse cx="680" cy="810" rx="240" ry="30"/>
+    <ellipse cx="680" cy="880" rx="240" ry="30"/>
+  </g>
+
+  <g font-size="17" text-anchor="middle">
+    <text x="680" y="125">Créer / modifier une course</text>
+    <text x="680" y="195">Assigner une course / valider une demande</text>
+    <text x="680" y="265">Consulter les KPI</text>
+    <text x="680" y="335">Importer des données CSV</text>
+    <text x="680" y="405">Exporter en CSV</text>
+    <text x="680" y="505">Voir les courses disponibles</text>
+    <text x="680" y="575">Demander une assignation</text>
+    <text x="680" y="645">Gérer ses shifts</text>
+    <text x="680" y="745">Réserver une course</text>
+    <text x="680" y="815">Consulter l'historique</text>
+    <text x="680" y="885">Noter une course</text>
+  </g>
+
+  <g class="actor">
+    <circle cx="130" cy="225" r="15"/>
+    <line x1="130" y1="240" x2="130" y2="285"/>
+    <line x1="105" y1="257" x2="155" y2="257"/>
+    <line x1="130" y1="285" x2="108" y2="315"/>
+    <line x1="130" y1="285" x2="152" y2="315"/>
+    <circle cx="130" cy="535" r="15"/>
+    <line x1="130" y1="550" x2="130" y2="595"/>
+    <line x1="105" y1="567" x2="155" y2="567"/>
+    <line x1="130" y1="595" x2="108" y2="625"/>
+    <line x1="130" y1="595" x2="152" y2="625"/>
+    <circle cx="130" cy="775" r="15"/>
+    <line x1="130" y1="790" x2="130" y2="835"/>
+    <line x1="105" y1="807" x2="155" y2="807"/>
+    <line x1="130" y1="835" x2="108" y2="865"/>
+    <line x1="130" y1="835" x2="152" y2="865"/>
+  </g>
+  <g font-size="17" font-weight="700" text-anchor="middle">
+    <text x="130" y="340">Administrateur</text>
+    <text x="130" y="650">Chauffeur</text>
+    <text x="130" y="920">Client</text>
+  </g>
+</svg>
