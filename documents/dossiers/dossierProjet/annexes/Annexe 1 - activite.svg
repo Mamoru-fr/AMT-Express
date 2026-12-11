@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 850" role="img" aria-labelledby="title description">
+  <title id="title">Diagramme d'activité du parcours d'assignation</title>
+  <desc id="description">La recevabilité vérifie le rôle chauffeur, une course pending et libre, l'absence de doublon et le plafond de cinq demandes en attente. Le système enregistre les demandes recevables, puis applique la décision administrative après une dernière vérification d'état.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L10,4 L0,8 Z" fill="#536779"/>
+    </marker>
+  </defs>
+  <style>
+    text { font-family: Arial, sans-serif; fill: #17212b; }
+    .edge { stroke: #536779; stroke-width: 2.5; fill: none; marker-end: url(#arrow); }
+    .step { fill: #f3f8fa; stroke: #176b87; stroke-width: 2.5; }
+    .decision { fill: #fff8e9; stroke: #f4a259; stroke-width: 2.5; }
+    .error { fill: #fff1f0; stroke: #b94a48; stroke-width: 2.5; }
+    .rejected { fill: #fff8e9; stroke: #f4a259; stroke-width: 2.5; }
+    .approved { fill: #edf6ee; stroke: #5b8c5a; stroke-width: 2.5; }
+    .label { font-size: 19px; text-anchor: middle; }
+    .decision-label { dominant-baseline: middle; }
+    .branch { font-size: 16px; font-weight: 700; fill: #536779; }
+  </style>
+
+  <text x="500" y="38" font-size="24" font-weight="700" text-anchor="middle">Demande d'assignation — parcours réel</text>
+
+  <path class="edge" d="M500 125 V165"/>
+  <path class="edge" d="M320 235 H230"/>
+  <path class="edge" d="M500 300 V335"/>
+  <path class="edge" d="M500 395 V420"/>
+  <path class="edge" d="M350 470 H210 V560"/>
+  <path class="edge" d="M650 470 H790 V535"/>
+  <path class="edge" d="M650 585 H525 V680"/>
+  <path class="edge" d="M790 635 V700"/>
+
+  <text class="branch" x="264" y="220">non</text>
+  <text class="branch" x="515" y="323">oui</text>
+  <text class="branch" x="270" y="455">refus</text>
+  <text class="branch" x="690" y="455">approbation</text>
+  <text class="branch" x="575" y="570">non</text>
+  <text class="branch" x="805" y="670">oui</text>
+
+  <rect class="step" x="360" y="67" width="280" height="58" rx="14"/>
+  <text class="label" x="500" y="103">Soumettre une demande</text>
+
+  <polygon class="decision" points="500,165 680,235 500,300 320,235"/>
+  <text class="label decision-label" x="500" y="232">Demande recevable ?</text>
+
+  <rect class="error" x="50" y="205" width="180" height="60" rx="12"/>
+  <text class="label" x="140" y="242">Refus explicite</text>
+
+  <rect class="step" x="360" y="335" width="280" height="60" rx="14"/>
+  <text class="label" x="500" y="372">Créer la demande pending</text>
+
+  <polygon class="decision" points="500,420 650,470 500,520 350,470"/>
+  <text class="label" x="500" y="477">Décision admin</text>
+
+  <rect class="rejected" x="80" y="560" width="260" height="75" rx="12"/>
+  <text class="label" x="210" y="592">Passer la demande</text>
+  <text class="label" x="210" y="616">au statut rejected</text>
+
+  <polygon class="decision" points="790,535 930,585 790,635 650,585"/>
+  <text class="label" x="790" y="581">Demande et course</text>
+  <text class="label" x="790" y="605">encore pending ?</text>
+
+  <rect class="error" x="400" y="680" width="250" height="70" rx="12"/>
+  <text class="label" x="525" y="711">État modifié :</text>
+  <text class="label" x="525" y="735">refus explicite</text>
+
+  <rect class="approved" x="650" y="700" width="310" height="90" rx="12"/>
+  <text class="label" x="805" y="726">Course assigned</text>
+  <text class="label" x="805" y="750">Demande approved</text>
+  <text class="label" x="805" y="774">Concurrentes rejected</text>
+</svg>
