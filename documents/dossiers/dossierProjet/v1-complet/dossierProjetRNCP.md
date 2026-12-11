@@ -626,7 +626,7 @@ Les données du projet sont **fortement relationnelles** : les utilisateurs sont
 Le projet a démarré sur **PostgreSQL 16**, la version proposée par Neon au moment du choix initial. L'instance s'exécute aujourd'hui sur **PostgreSQL 18**, la version stable courante : évolution opérée par l'hébergeur, sans migration de notre part — la version 16 restant maintenue jusqu'en novembre 2028 si un retour arrière était nécessaire. Aucune ressource n'a donc été consacrée à une migration en cours de projet : la mise en production du MVP primait.
 
 <div style="border: 1px solid #F4A259; border-left: 5px solid #F4A259; border-radius: 6px; padding: 10px 14px; margin: 12px 0; background: #FFFDF8;">
-> **Versions vérifiées** le 18/11/2026 contre `amt-express/package.json` et `.nvmrc` (branche `development`) : Node.js **24.7.0**, Next.js **16.1.1**, React **19.2.3**, TypeScript **^5**, PostgreSQL **18** (instance Neon), Drizzle ORM **^0.45.1**, Better Auth **^1.4.10**, Zod **^4.6.7**, Vitest **^4.0.16**, pnpm **9**. L'image Docker cible `node:20.12.2-alpine` pour des builds reproductibles.
+<strong>Versions vérifiées</strong> le 18/11/2026 contre <code>amt-express/package.json</code> et <code>.nvmrc</code> (branche <code>development</code>) : Node.js <strong>24.7.0</strong>, Next.js <strong>16.1.1</strong>, React <strong>19.2.3</strong>, TypeScript <strong>^5</strong>, PostgreSQL <strong>18</strong> (instance Neon), Drizzle ORM <strong>^0.45.1</strong>, Better Auth <strong>^1.4.10</strong>, Zod <strong>^4.6.7</strong>, Vitest <strong>^4.0.16</strong>, pnpm <strong>9</strong>. L'image Docker cible <code>node:20.12.2-alpine</code> pour des builds reproductibles.
 </div>
 
 Le choix de Neon (PostgreSQL serverless) permet de bénéficier de :
